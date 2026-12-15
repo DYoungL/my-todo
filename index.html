@@ -17,7 +17,8 @@
     .btn-nav:active { background: #e5e7eb; }
     .week-title { font-size: 15px; font-weight: 700; text-align: center; }
     .week-range { font-size: 11px; color: #6b7280; text-align: center; }
-    .right-btns { display: flex; gap: 6px; }
+    .right-btns { display: flex; gap: 6px; align-items: center; }
+    .btn-reload { background: #f3f4f6; color: #374151; padding: 7px 9px; font-size: 13px; border: 1px solid #d1d5db; }
     .btn-pull { background: #ecfdf5; color: #059669; padding: 7px 9px; font-size: 12px; border: 1px solid #a7f3d0; }
     .btn-sync { background: #eff6ff; color: #2563eb; padding: 7px 9px; font-size: 12px; border: 1px solid #bfdbfe; }
     
@@ -68,6 +69,7 @@
     <button class="btn-nav" onclick="changeWeek(1)">▶</button>
   </div>
   <div class="right-btns">
+    <button class="btn-reload" title="앱 화면 강제 새로고침" onclick="hardReload()">↻</button>
     <button class="btn-pull" onclick="pullFromGoogleSheet(true)">🔄 불러오기</button>
     <button class="btn-sync" id="syncBtn" onclick="openSyncModal()">시트연결</button>
   </div>
@@ -98,7 +100,7 @@
 <div class="modal-bg" id="syncModal">
   <div class="modal-box">
     <h3>구글 시트 연결 설정</h3>
-    <p>아이패드와 아이폰 모두 동일한 <strong>웹 앱 URL</strong>을 입력하면 두 기기의 메모가 구글 시트를 통해 서로 동기화됩니다.</p>
+    <p>아이패드와 아이폰 모두 동일한 <strong>웹 앱 URL</strong>(`/exec`로 끝나는 주소)을 입력하면 두 기기의 메모가 구글 시트를 통해 서로 동기화됩니다.</p>
     <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
     <div class="modal-actions">
       <button class="btn-nav" onclick="closeSyncModal()">닫기</button>
@@ -115,6 +117,13 @@
 
   const memoInput = document.getElementById('memoInput');
   const todoListEl = document.getElementById('todoList');
+
+  // 캐시를 우회하여 앱 전체 화면 강제 새로고침
+  function hardReload() {
+    const url = new URL(window.location.href);
+    url.searchParams.set('v', Date.now());
+    window.location.replace(url.toString());
+  }
 
   function getNowStr() {
     const d = new Date();
@@ -344,7 +353,6 @@
     }
   }
 
-  // 구글 시트의 최신 데이터를 로컬에 덮어쓰기 (양방향 동기화)
   async function pullFromGoogleSheet(force = false) {
     if (!scriptUrl || !navigator.onLine || isTyping) return;
     document.getElementById('cloudStatus').textContent = '🔄 최신 내용 확인 중...';
@@ -359,7 +367,6 @@
           const remoteTime = remote.updatedAt || 0;
           const localTime = local ? (local.updatedAt || 0) : -1;
 
-          // 강제 불러오기이거나, 구글 시트 데이터가 더 최신이면 로컬 갱신
           if (force || !local || remoteTime > localTime) {
             store[k] = remote;
             updated = true;
@@ -380,7 +387,6 @@
   window.addEventListener('online', () => { updateCloudStatus(); syncToGoogleSheet(); });
   window.addEventListener('offline', updateCloudStatus);
   
-  // 다른 기기에서 수정 후 이 기기 앱으로 다시 돌아올 때 자동 불러오기
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       pullFromGoogleSheet(false);
