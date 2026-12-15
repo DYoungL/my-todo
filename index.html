@@ -10,18 +10,19 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
     body { background-color: #f4f5f7; color: #1f2937; padding-bottom: 60px; }
-    header { background: #ffffff; border-bottom: 1px solid #e5e7eb; padding: 14px 16px; position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
-    .nav-group { display: flex; align-items: center; gap: 10px; }
+    header { background: #ffffff; border-bottom: 1px solid #e5e7eb; padding: 12px 14px; position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .nav-group { display: flex; align-items: center; gap: 8px; }
     button { cursor: pointer; border: none; border-radius: 8px; font-weight: 600; transition: 0.15s; }
-    .btn-nav { background: #f3f4f6; color: #374151; padding: 8px 12px; font-size: 14px; }
+    .btn-nav { background: #f3f4f6; color: #374151; padding: 7px 10px; font-size: 13px; }
     .btn-nav:active { background: #e5e7eb; }
-    .week-title { font-size: 16px; font-weight: 700; text-align: center; }
+    .week-title { font-size: 15px; font-weight: 700; text-align: center; }
     .week-range { font-size: 11px; color: #6b7280; text-align: center; }
-    .btn-sync { background: #eff6ff; color: #2563eb; padding: 7px 10px; font-size: 12px; border: 1px solid #bfdbfe; }
+    .right-btns { display: flex; gap: 6px; }
+    .btn-pull { background: #ecfdf5; color: #059669; padding: 7px 9px; font-size: 12px; border: 1px solid #a7f3d0; }
+    .btn-sync { background: #eff6ff; color: #2563eb; padding: 7px 9px; font-size: 12px; border: 1px solid #bfdbfe; }
     
     main { max-width: 760px; margin: 16px auto; padding: 0 14px; display: flex; flex-direction: column; gap: 16px; }
     
-    /* 상단 할일 정리 표 */
     .todo-card { background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
     .todo-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .todo-header h2 { font-size: 15px; color: #92400e; display: flex; align-items: center; gap: 6px; }
@@ -37,17 +38,14 @@
     .tag-done { color: #059669; font-weight: 600; }
     .empty-msg { text-align: center; color: #b45309; font-size: 13px; padding: 14px 0; opacity: 0.8; }
 
-    /* 하단 자유 메모장 */
     .memo-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
     .memo-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .memo-toolbar h2 { font-size: 15px; color: #374151; }
     .btn-insert { background: #f3f4f6; color: #111827; padding: 6px 10px; font-size: 12px; border: 1px solid #d1d5db; }
     textarea { width: 100%; min-height: 360px; border: none; outline: none; resize: vertical; font-size: 16px; line-height: 1.75; color: #1f2937; background: transparent; }
     
-    /* 상태 표시줄 */
     .status-bar { display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; margin-top: 8px; padding-top: 8px; border-top: 1px solid #f3f4f6; }
 
-    /* 모달 */
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; align-items: center; justify-content: center; padding: 16px; }
     .modal-bg.open { display: flex; }
     .modal-box { background: #ffffff; border-radius: 16px; max-width: 440px; width: 100%; padding: 20px; }
@@ -62,18 +60,20 @@
 
 <header>
   <div class="nav-group">
-    <button class="btn-nav" onclick="changeWeek(-1)">◀ 지난주</button>
+    <button class="btn-nav" onclick="changeWeek(-1)">◀</button>
     <div>
       <div class="week-title" id="weekTitle">2026년 12월 3주차</div>
       <div class="week-range" id="weekRange">12.14 (월) ~ 12.20 (일)</div>
     </div>
-    <button class="btn-nav" onclick="changeWeek(1)">다음주 ▶</button>
+    <button class="btn-nav" onclick="changeWeek(1)">▶</button>
   </div>
-  <button class="btn-sync" id="syncBtn" onclick="openSyncModal()">구글시트 연결</button>
+  <div class="right-btns">
+    <button class="btn-pull" onclick="pullFromGoogleSheet(true)">🔄 불러오기</button>
+    <button class="btn-sync" id="syncBtn" onclick="openSyncModal()">시트연결</button>
+  </div>
 </header>
 
 <main>
-  <!-- 상단 할 일 정리 표 -->
   <section class="todo-card">
     <div class="todo-header">
       <h2>📌 이번 주 할 일 정리 표</h2>
@@ -82,13 +82,12 @@
     <ul class="todo-list" id="todoList"></ul>
   </section>
 
-  <!-- 하단 자유 메모장 -->
   <section class="memo-card">
     <div class="memo-toolbar">
       <h2>📝 자유 메모장 (펜슬 / 키보드)</h2>
       <button class="btn-insert" onclick="insertCheckbox()">+ ㅁ 할 일 추가</button>
     </div>
-    <textarea id="memoInput" placeholder="자유롭게 메모를 적으세요.&#10;줄 맨 앞에 'ㅁ ' 또는 '[ ] '를 쓰고 내용을 적으면 위쪽 할 일 표에 자동으로 정리됩니다!&#10;&#10;예시)&#10;ㅁ 기획안 초안 작성하기&#10;ㅁ 우유랑 계란 사오기"></textarea>
+    <textarea id="memoInput" placeholder="자유롭게 메모를 적으세요.&#10;줄 맨 앞에 'ㅁ ' 또는 '[ ] '를 쓰고 내용을 적으면 위쪽 할 일 표에 자동으로 정리됩니다!"></textarea>
     <div class="status-bar">
       <span id="offlineStatus">🟢 기기 자동 저장됨</span>
       <span id="cloudStatus">구글 시트 미연결</span>
@@ -96,11 +95,10 @@
   </section>
 </main>
 
-<!-- 구글 시트 연동 설정 모달 -->
 <div class="modal-bg" id="syncModal">
   <div class="modal-box">
     <h3>구글 시트 연결 설정</h3>
-    <p>1단계에서 복사한 Google Apps Script <strong>웹 앱 URL</strong>을 아래에 붙여넣으세요. 인터넷이 연결될 때마다 자동으로 구글 시트에 백업됩니다.</p>
+    <p>아이패드와 아이폰 모두 동일한 <strong>웹 앱 URL</strong>을 입력하면 두 기기의 메모가 구글 시트를 통해 서로 동기화됩니다.</p>
     <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
     <div class="modal-actions">
       <button class="btn-nav" onclick="closeSyncModal()">닫기</button>
@@ -110,14 +108,14 @@
 </div>
 
 <script>
-  let currentOffset = 0; // 0 = 이번 주
+  let currentOffset = 0;
   let store = JSON.parse(localStorage.getItem('smart_weekly_memo_v1') || '{}');
   let scriptUrl = localStorage.getItem('smart_memo_script_url') || '';
+  let isTyping = false;
 
   const memoInput = document.getElementById('memoInput');
   const todoListEl = document.getElementById('todoList');
 
-  // 현재 시간 포맷 (MM/DD HH:mm)
   function getNowStr() {
     const d = new Date();
     const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -127,7 +125,6 @@
     return `${mm}/${dd} ${hh}:${min}`;
   }
 
-  // 주차 키 및 날짜 범위 계산 (월요일 시작 기준)
   function getWeekInfo(offset) {
     const now = new Date();
     const day = now.getDay();
@@ -148,26 +145,22 @@
     };
   }
 
-  // 주차 데이터 초기화 및 지난주 미완료 항목 자동 이월
   function ensureWeekData(offset) {
     const info = getWeekInfo(offset);
     if (!store[info.key]) {
-      store[info.key] = { memo: '', todos: [] };
-      // 바로 이전 주 데이터 확인 후 미완료 할 일 자동 이월
+      store[info.key] = { memo: '', todos: [], updatedAt: 0 };
       const prevInfo = getWeekInfo(offset - 1);
       if (store[prevInfo.key] && Array.isArray(store[prevInfo.key].todos)) {
         const uncompleted = store[prevInfo.key].todos.filter(t => !t.done);
         if (uncompleted.length > 0) {
-          const carriedTodos = uncompleted.map(t => ({
+          store[info.key].todos = uncompleted.map(t => ({
             id: 'carry_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             text: t.text,
             done: false,
-            createdAt: t.createdAt, // 최초 등록 시각 보존
+            createdAt: t.createdAt,
             completedAt: null,
-            carriedOver: true,
-            fromMemoLine: false
+            carriedOver: true
           }));
-          store[info.key].todos = carriedTodos;
         }
       }
       saveLocal();
@@ -180,14 +173,13 @@
     document.getElementById('offlineStatus').textContent = `🟢 기기 저장 완료 (${getNowStr().split(' ')[1]})`;
   }
 
-  // 본문 텍스트에서 'ㅁ ' 또는 '[ ] ' 줄을 감지해 할 일 표와 동기화
   function parseMemoToTodos() {
     const info = getWeekInfo(currentOffset);
     const weekData = store[info.key];
     const lines = memoInput.value.split('\n');
     weekData.memo = memoInput.value;
+    weekData.updatedAt = Date.now();
 
-    // 기존 이월 항목은 유지
     const carriedItems = weekData.todos.filter(t => t.carriedOver);
     const existingMemoItems = weekData.todos.filter(t => !t.carriedOver);
     const newMemoItems = [];
@@ -198,8 +190,6 @@
         const prefix = match[1];
         const text = match[2].trim();
         const isDoneInText = (prefix === '[x]' || prefix === '[X]' || prefix === '☑');
-        
-        // 기존에 같은 텍스트로 등록된 항목이 있으면 시간 기록 보존
         const prev = existingMemoItems.find(item => item.text === text);
         newMemoItems.push({
           id: prev ? prev.id : `line_${idx}_${Date.now()}`,
@@ -207,8 +197,7 @@
           done: prev ? prev.done : isDoneInText,
           createdAt: prev ? prev.createdAt : getNowStr(),
           completedAt: prev ? prev.completedAt : (isDoneInText ? getNowStr() : null),
-          carriedOver: false,
-          lineIndex: idx
+          carriedOver: false
         });
       }
     });
@@ -219,7 +208,6 @@
     debouncedCloudSync();
   }
 
-  // 상단 할 일 정리 표 그리기
   function renderTodos() {
     const info = getWeekInfo(currentOffset);
     const todos = store[info.key].todos;
@@ -246,15 +234,14 @@
     `).join('');
   }
 
-  // 체크박스 클릭 시 완료 시각 기록 + 본문 글씨 동기화
   function toggleTodo(index) {
     const info = getWeekInfo(currentOffset);
     const weekData = store[info.key];
     const target = weekData.todos[index];
     target.done = !target.done;
     target.completedAt = target.done ? getNowStr() : null;
+    weekData.updatedAt = Date.now();
 
-    // 본문에서 온 항목이면 본문 기호도 변경 (ㅁ <-> ☑)
     if (!target.carriedOver) {
       const lines = memoInput.value.split('\n');
       for (let i = 0; i < lines.length; i++) {
@@ -300,7 +287,6 @@
     return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
-  // 구글 시트 동기화 관련
   function openSyncModal() {
     document.getElementById('scriptUrlInput').value = scriptUrl;
     document.getElementById('syncModal').classList.add('open');
@@ -313,24 +299,28 @@
     localStorage.setItem('smart_memo_script_url', scriptUrl);
     closeSyncModal();
     updateCloudStatus();
-    syncToGoogleSheet();
+    pullFromGoogleSheet(true);
   }
   function updateCloudStatus() {
     const el = document.getElementById('cloudStatus');
     const btn = document.getElementById('syncBtn');
     if (scriptUrl) {
       el.textContent = navigator.onLine ? '☁️ 구글 시트 연결됨' : '📴 오프라인 (연결 시 자동 동기화)';
-      btn.textContent = '시트 동기화됨 ✓';
+      btn.textContent = '시트연결됨 ✓';
     } else {
       el.textContent = '구글 시트 미연결';
-      btn.textContent = '구글시트 연결';
+      btn.textContent = '시트연결';
     }
   }
 
   let syncTimer = null;
   function debouncedCloudSync() {
+    isTyping = true;
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(syncToGoogleSheet, 1500);
+    syncTimer = setTimeout(() => {
+      isTyping = false;
+      syncToGoogleSheet();
+    }, 1200);
   }
 
   async function syncToGoogleSheet() {
@@ -348,38 +338,58 @@
           allWeeks: store
         })
       });
-      document.getElementById('cloudStatus').textContent = `☁️ 시트 백업 완료 (${getNowStr().split(' ')[1]})`;
+      document.getElementById('cloudStatus').textContent = `☁️ 시트 저장 완료 (${getNowStr().split(' ')[1]})`;
     } catch (e) {
-      document.getElementById('cloudStatus').textContent = '⚠️ 백업 대기 중 (오프라인)';
+      document.getElementById('cloudStatus').textContent = '⚠️ 저장 대기 중 (오프라인)';
     }
   }
 
-  async function pullFromGoogleSheet() {
-    if (!scriptUrl || !navigator.onLine) return;
+  // 구글 시트의 최신 데이터를 로컬에 덮어쓰기 (양방향 동기화)
+  async function pullFromGoogleSheet(force = false) {
+    if (!scriptUrl || !navigator.onLine || isTyping) return;
+    document.getElementById('cloudStatus').textContent = '🔄 최신 내용 확인 중...';
     try {
       const res = await fetch(scriptUrl);
       const json = await res.json();
       if (json.status === 'success' && json.data) {
-        // 클라우드 데이터와 로컬 데이터 병합
+        let updated = false;
         Object.keys(json.data).forEach(k => {
-          if (!store[k] || (!store[k].memo && store[k].todos.length === 0)) {
-            store[k] = json.data[k];
+          const remote = json.data[k];
+          const local = store[k];
+          const remoteTime = remote.updatedAt || 0;
+          const localTime = local ? (local.updatedAt || 0) : -1;
+
+          // 강제 불러오기이거나, 구글 시트 데이터가 더 최신이면 로컬 갱신
+          if (force || !local || remoteTime > localTime) {
+            store[k] = remote;
+            updated = true;
           }
         });
-        saveLocal();
-        loadCurrentWeek();
+        if (updated) {
+          saveLocal();
+          loadCurrentWeek();
+        }
+        document.getElementById('cloudStatus').textContent = `☁️ 동기화 완료 (${getNowStr().split(' ')[1]})`;
       }
-    } catch (e) {}
+    } catch (e) {
+      document.getElementById('cloudStatus').textContent = '⚠️ 불러오기 실패 (주소 확인)';
+    }
   }
 
   memoInput.addEventListener('input', parseMemoToTodos);
   window.addEventListener('online', () => { updateCloudStatus(); syncToGoogleSheet(); });
   window.addEventListener('offline', updateCloudStatus);
+  
+  // 다른 기기에서 수정 후 이 기기 앱으로 다시 돌아올 때 자동 불러오기
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      pullFromGoogleSheet(false);
+    }
+  });
 
-  // 초기 실행
   updateCloudStatus();
   loadCurrentWeek();
-  pullFromGoogleSheet();
+  pullFromGoogleSheet(false);
 </script>
 </body>
 </html>
