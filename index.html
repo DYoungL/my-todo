@@ -36,16 +36,47 @@
     .todo-text.done { text-decoration: line-through; color: #9ca3af; }
     .todo-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; font-size: 11px; color: #6b7280; }
     .tag-carry { background: #e0e7ff; color: #4338ca; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
+    .tag-common { background: #f1f5f9; color: #475569; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
     .tag-day { background: #f3f4f6; color: #374151; padding: 1px 6px; border-radius: 4px; font-weight: 600; }
     .tag-done { color: #059669; font-weight: 600; }
     .empty-msg { text-align: center; color: #b45309; font-size: 13px; padding: 14px 0; opacity: 0.8; }
 
-    /* 요일별 분리 자유 메모장 카드 */
+    /* 요일별 + 주간 공통 메모장 카드 */
     .memo-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 8px; }
     .memo-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; flex-wrap: wrap; }
     .memo-toolbar h2 { font-size: 15px; color: #374151; }
     .toolbar-actions { display: flex; gap: 6px; }
     .btn-insert { background: #f3f4f6; color: #111827; padding: 6px 10px; font-size: 12px; border: 1px solid #d1d5db; }
+
+    /* 이번 주간 공통 메모 박스 (항상 표시) */
+    .common-section {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .common-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .common-section .day-editor {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      margin-top: 8px;
+      min-height: 90px;
+    }
+    .common-section.collapsed .day-editor {
+      display: none;
+    }
 
     /* 요일 구분선 디자인 + 접기/펼치기 버튼 */
     .day-section { display: flex; flex-direction: column; margin-bottom: 10px; scroll-margin-top: 72px; }
@@ -86,7 +117,6 @@
       border-bottom: 1.5px solid #93c5fd;
     }
 
-    /* 접힌 상태일 때 입력 칸 숨김 */
     .day-section.collapsed .day-editor {
       display: none;
     }
@@ -97,7 +127,6 @@
       font-size: 11px;
       color: #9ca3af;
       display: inline-block;
-      transition: transform 0.15s;
     }
     .day-divider.today .fold-icon {
       color: #2563eb;
@@ -135,15 +164,6 @@
       border: 1px solid #e5e7eb;
       box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     }
-
-    .legacy-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-    }
-    .legacy-label { font-size: 12px; font-weight: 700; color: #64748b; margin-bottom: 6px; }
     
     .status-bar { display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; margin-top: 8px; padding-top: 8px; border-top: 1px solid #f3f4f6; }
 
@@ -186,7 +206,7 @@
 
   <section class="memo-card">
     <div class="memo-toolbar">
-      <h2>📝 요일별 자유 메모장 (글 · 펜슬 · 사진)</h2>
+      <h2>📝 주간 공통 · 요일별 메모장</h2>
       <div class="toolbar-actions">
         <button class="btn-insert" onclick="document.getElementById('imgPicker').click()">🖼️ 사진</button>
         <button class="btn-insert" onclick="insertCheckbox()">+ ㅁ 할 일</button>
@@ -194,6 +214,7 @@
       <input type="file" id="imgPicker" accept="image/*" style="display:none" onchange="handleImageFile(event)" />
     </div>
 
+    <!-- 공통 메모 + 요일별 7개 칸이 그려지는 영역 -->
     <div id="daysContainer"></div>
 
     <div class="status-bar">
@@ -310,7 +331,6 @@
     }
   }
 
-  // 오늘 요일 칸으로 화면 부드럽게 자동 스크롤
   function scrollToTodaySection() {
     const todaySection = daysContainer.querySelector('.day-section.is-today');
     if (todaySection) {
@@ -320,26 +340,44 @@
     }
   }
 
-  // 요일별 7개 입력 칸 렌더링 (기본 모두 펼쳐짐)
+  // 주간 공통 메모(항상 표시) + 요일별 7개 칸 렌더링
   function renderDays(info) {
     const weekData = store[info.key];
     daysContainer.innerHTML = '';
 
-    const hasLegacy = (weekData.memoHtml && weekData.memoHtml.trim().length > 0) || (weekData.memo && weekData.memo.trim().length > 0);
-    if (hasLegacy) {
-      const legacyWrap = document.createElement('div');
-      legacyWrap.className = 'legacy-box';
-      legacyWrap.innerHTML = `<div class="legacy-label">📌 이전 주간 공통 메모 (보존됨)</div>`;
-      const legacyEl = document.createElement('div');
-      legacyEl.className = 'day-editor';
-      legacyEl.contentEditable = 'true';
-      legacyEl.dataset.dayKey = 'legacy';
-      legacyEl.innerHTML = weekData.memoHtml || escapeHtml(weekData.memo).replace(/\n/g, '<br>');
-      attachEditorEvents(legacyEl);
-      legacyWrap.appendChild(legacyEl);
-      daysContainer.appendChild(legacyWrap);
-    }
+    // 1. 이번 주간 공통 메모 칸 (항상 맨 위에 표시 + 기존 데이터 보존)
+    const commonWrap = document.createElement('div');
+    commonWrap.className = 'common-section';
 
+    const commonHeader = document.createElement('div');
+    commonHeader.className = 'common-header';
+    commonHeader.title = '터치해서 접기 / 펼치기';
+    commonHeader.innerHTML = `<span>📌 이번 주간 공통 메모</span><i class="fold-icon">▾</i>`;
+    commonHeader.addEventListener('click', () => {
+      const isCollapsed = commonWrap.classList.toggle('collapsed');
+      const icon = commonHeader.querySelector('.fold-icon');
+      if (icon) icon.textContent = isCollapsed ? '▸' : '▾';
+    });
+    commonWrap.appendChild(commonHeader);
+
+    const commonEditor = document.createElement('div');
+    commonEditor.className = 'day-editor';
+    commonEditor.contentEditable = 'true';
+    commonEditor.dataset.dayKey = 'common';
+    commonEditor.dataset.dayLabel = '공통';
+    commonEditor.dataset.placeholder = '이번 주 공통으로 볼 메모나 목표를 적으세요 (기존 주간 메모도 이곳에 보존됩니다)';
+    if (weekData.memoHtml) {
+      commonEditor.innerHTML = weekData.memoHtml;
+    } else if (weekData.memo) {
+      commonEditor.innerHTML = escapeHtml(weekData.memo).replace(/\n/g, '<br>');
+    } else {
+      commonEditor.innerHTML = '';
+    }
+    attachEditorEvents(commonEditor);
+    commonWrap.appendChild(commonEditor);
+    daysContainer.appendChild(commonWrap);
+
+    // 2. 월(0) ~ 일(6) 요일별 구분선 + 무한 확장 입력 칸
     info.days.forEach(d => {
       const section = document.createElement('div');
       section.className = 'day-section' + (d.isToday ? ' is-today' : '');
@@ -349,7 +387,6 @@
       divider.title = '터치해서 접기 / 펼치기';
       divider.innerHTML = `<span>${d.label}${d.isToday ? ' · 오늘' : ''} <i class="fold-icon">▾</i></span>`;
 
-      // 구분선 클릭 시 해당 요일 칸 접기/펼치기
       divider.addEventListener('click', () => {
         const isCollapsed = section.classList.toggle('collapsed');
         const icon = divider.querySelector('.fold-icon');
@@ -373,7 +410,7 @@
     });
 
     if (!activeEditor) {
-      activeEditor = daysContainer.querySelector('.day-editor[data-day-key="0"]');
+      activeEditor = commonEditor;
     }
   }
 
@@ -450,11 +487,10 @@
   function insertHtmlAtCursor(html, targetEl) {
     const elTarget = targetEl || activeEditor || daysContainer.querySelector('.day-editor');
     if (!elTarget) return;
-    // 접혀있던 칸에 할 일/사진을 넣는 경우 자동으로 펼치기
-    const parentSection = elTarget.closest('.day-section');
-    if (parentSection && parentSection.classList.contains('collapsed')) {
-      parentSection.classList.remove('collapsed');
-      const icon = parentSection.querySelector('.fold-icon');
+    const parentWrap = elTarget.closest('.day-section, .common-section');
+    if (parentWrap && parentWrap.classList.contains('collapsed')) {
+      parentWrap.classList.remove('collapsed');
+      const icon = parentWrap.querySelector('.fold-icon');
       if (icon) icon.textContent = '▾';
     }
     elTarget.focus();
@@ -505,7 +541,7 @@
       const dayKey = editor.dataset.dayKey;
       const dayLabel = editor.dataset.dayLabel || '공통';
 
-      if (dayKey === 'legacy') {
+      if (dayKey === 'common') {
         weekData.memoHtml = editor.innerHTML;
         weekData.memo = editor.innerText || '';
       } else {
@@ -528,7 +564,7 @@
             createdAt: prev ? prev.createdAt : getNowStr(),
             completedAt: prev ? prev.completedAt : (isDoneInText ? getNowStr() : null),
             carriedOver: false,
-            dayLabel: dayKey === 'legacy' ? '' : dayLabel
+            dayLabel: dayLabel
           });
         }
       });
@@ -549,7 +585,7 @@
     document.getElementById('todoCount').textContent = `${doneCount} / ${todos.length} 완료`;
 
     if (todos.length === 0) {
-      todoListEl.innerHTML = `<li class="empty-msg">아래 요일별 메모장에 <strong>'ㅁ 할 일'</strong>을 적으면 이곳에 자동 정리됩니다.</li>`;
+      todoListEl.innerHTML = `<li class="empty-msg">아래 메모장에 <strong>'ㅁ 할 일'</strong>을 적으면 이곳에 자동 정리됩니다.</li>`;
       return;
     }
 
@@ -560,7 +596,7 @@
           <div class="todo-text ${t.done ? 'done' : ''}">${escapeHtml(t.text)}</div>
           <div class="todo-meta">
             ${t.carriedOver ? `<span class="tag-carry">지난주 이월</span>` : ''}
-            ${!t.carriedOver && t.dayLabel ? `<span class="tag-day">${t.dayLabel}</span>` : ''}
+            ${!t.carriedOver && t.dayLabel ? `<span class="${t.dayLabel === '공통' ? 'tag-common' : 'tag-day'}">${t.dayLabel}</span>` : ''}
             <span>등록: ${t.createdAt}</span>
             ${t.done && t.completedAt ? `<span class="tag-done">✓ 완료: ${t.completedAt}</span>` : ''}
           </div>
@@ -593,7 +629,7 @@
         }
         if (found) {
           const dayKey = editor.dataset.dayKey;
-          if (dayKey === 'legacy') {
+          if (dayKey === 'common') {
             weekData.memoHtml = editor.innerHTML;
             weekData.memo = editor.innerText || '';
           } else {
@@ -770,7 +806,7 @@
   });
 
   updateCloudStatus();
-  loadCurrentWeek(true); // 첫 실행 시 오늘 요일 칸으로 자동 스크롤
+  loadCurrentWeek(true);
   pullFromGoogleSheet(false);
 </script>
 </body>
